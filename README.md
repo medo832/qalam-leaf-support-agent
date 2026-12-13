@@ -1,11 +1,9 @@
-# Qalam & Leaf: an AI email support agent for a UAE bookstore
+# Qalam & Leaf: an AI email support agent for an online bookstore
 
 An agent that reads customer emails in **Arabic and English**, answers from the store's policies,
 and hands anything risky to a human. **The models propose; code decides.**
 
-**Live demo:** _link added after the Vercel deploy_ · **Eval report:** [`public/evaluation-report-arabic.pdf`](public/evaluation-report-arabic.pdf) (Arabic)
-
-![Eval results](public/eval_scores.png)
+**Live demo:** [qalam-leaf-support-agent.vercel.app](https://qalam-leaf-support-agent.vercel.app) · **Evaluation:** [`EVALUATION.md`](EVALUATION.md)
 
 ## Results
 
@@ -36,15 +34,10 @@ Gmail ──► guards ──► classifier ──► agent ──► decide() �
 | The model proposes, code decides | Rules like the 7-day damage window live in Python, not in a prompt. |
 | Fixed hand-off message | The model misspelled names and dropped sign-offs in escalation notes, so code writes that message. |
 | Promise check in code | On unseen emails the model invented policies and still reported `promises_an_action = false`. A validator rejects replies where *we* commit to an action; after 3 tries the email goes to a human. |
-| Policies as data | 6 markdown files (20 entries) in Postgres. Moving the store from Egypt to the UAE changed data, not code. |
+| Policies as data | 6 markdown files (20 entries) in Postgres. Changing the store's policies changes data, not code. |
 | One rule, two layers | "One specific order's status goes to a human" lives in the classifier and in the escalation rules. |
 
-### What the evals caught
-
-- **Right answer, wrong reason:** prompt injections were escalated as "not in the knowledge base", not as attacks. Found by reading `reason`, not the score.
-- **A silent failure:** a late-parcel question got a reply and no hand-off flag; the rule existed in one layer only.
-- **Invented policy:** the agent promised to reissue a company tax invoice. The code-level promise check now blocks it.
-- **Test leakage:** a script compares test emails with prompts and policies (shared numbers, 4-word overlaps); it found and removed 3 leaks.
+What failed in the evals, why, and what changed: [`EVALUATION.md`](EVALUATION.md).
 
 ## Project layout
 
@@ -58,7 +51,7 @@ app/
 knowledge_base/  the store's policies (markdown, seeded into Postgres)
 eval/            golden, holdout and external sets + run_evals.py
 web/server.py    public demo API (Vercel)
-public/          demo page, chart, eval report
+public/          demo page
 supabase/        SQL migrations
 scripts/         knowledge-base seed, Gmail refresh token
 ```
@@ -76,4 +69,4 @@ uv run uvicorn web.server:app --reload     # demo page on http://localhost:8000
 ## Credits
 
 Built while following Dave Ebbelaar's [Datalumina course](https://academy.datalumina.com/blog/how-to-build-an-ai-customer-support-agent) on AI support agents,
-then adapted to a bilingual UAE bookstore, free open models, and a larger evaluation.
+then adapted to a bilingual bookstore, free open models, and a larger evaluation.

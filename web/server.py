@@ -31,6 +31,9 @@ class TryResponse(BaseModel):
     reason: str
     reply: str
     proposed_action: str | None = None
+    stage: str
+    language: str | None = None
+    issue_step: str | None = None
 
 
 @app.post("/api/try")

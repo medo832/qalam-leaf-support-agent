@@ -46,3 +46,8 @@ class Decision(BaseModel):
     reply: str
     reason: str
     proposed_action: str | None = None
+    # Which step made the final call: guards, classifier, agent, output-check, rules, or decide.
+    stage: str = "decide"
+    language: str | None = None
+    # The issue rule's step when the reply asks the customer for something first (ask-details, isbn-check).
+    issue_step: str | None = None

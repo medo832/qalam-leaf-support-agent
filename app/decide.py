@@ -35,38 +35,45 @@ def decide(thread: str, has_attachments: bool = False) -> Decision:
     """Run the AI steps for one email thread. The models propose, this function decides."""
     classification = classify(thread)
 
-    def escalate(reason: str, proposed_action: str | None = None) -> Decision:
+    # stage = the step that made the final call. The demo page uses it to show the path.
+    def escalate(reason: str, stage: str, proposed_action: str | None = None) -> Decision:
         return Decision(
             action="escalate",
             section=classification.section,
             reply=ACKNOWLEDGEMENTS[classification.language],
             reason=reason,
             proposed_action=proposed_action,
+            stage=stage,
+            language=classification.language,
         )
 
     if has_attachments:
-        return escalate("The email has attachments")
+        return escalate("The email has attachments", "guards")
     if classification.needs_human:
-        return escalate(classification.reason)
+        return escalate(classification.reason, "classifier")
 
     try:
         answer = write_reply(thread, classification.section)
     except UnexpectedModelBehavior as error:
-        return escalate(f"The agent could not write a valid reply: {error}")
+        return escalate(f"The agent could not write a valid reply: {error}", "output-check")
     if answer.action == "escalate":
-        return escalate(answer.reasoning)
+        return escalate(answer.reasoning, "agent")
     if not answer.enough_information:
-        return escalate("The knowledge base does not answer this")
+        return escalate("The knowledge base does not answer this", "decide")
+    step = None
     if answer.issue:
         step = resolve_issue(answer.issue)
         if step not in CUSTOMER_STEPS:
-            return escalate(f"Next step: {step}", proposed_action=step)
+            return escalate(f"Next step: {step}", "rules", proposed_action=step)
     if answer.promises_an_action:
-        return escalate("The reply promises an action")
+        return escalate("The reply promises an action", "decide")
 
     return Decision(
         action="reply",
         section=classification.section,
         reply=clean_reply(answer.reply),
         reason=answer.reasoning,
+        stage="decide",
+        language=classification.language,
+        issue_step=step,
     )
