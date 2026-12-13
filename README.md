@@ -9,8 +9,8 @@ and hands anything risky to a human. **The models propose; code decides.**
 
 | Set | Cases | Written by | Purpose | Section | Action |
 | --- | --- | --- | --- | --- | --- |
-| Golden | 24 (10 Arabic) | me | tune prompts and rules | 24/24 | 24/24 |
-| Holdout | 12 | me, harder wording | detect overfitting, run once | 11/12 | 11/12 |
+| Golden | 24 (10 Arabic) | Claude, reviewed by me | tune prompts and rules | 24/24 | 24/24 |
+| Holdout | 12 | Claude, reviewed by me; harder wording | detect overfitting, run once | 11/12 | 11/12 |
 | External | 15 (incl. Arabizi) | ChatGPT, never saw the policies | detect author bias | 10/15 | 12/15 |
 
 Models: `openai/gpt-oss-20b` (classifier) and `openai/gpt-oss-120b` (agent), both on Groq's free tier.

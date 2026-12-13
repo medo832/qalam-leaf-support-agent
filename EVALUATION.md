@@ -7,8 +7,8 @@ Each case is scored twice: the policy **section** and the **action** (reply or h
 
 | Set | Cases | Written by | Purpose | Section | Action | Run |
 | --- | --- | --- | --- | --- | --- | --- |
-| Golden | 24 | me | tune prompts and rules | 24/24 | 24/24 | Dec 12, round 4 |
-| Holdout | 12 | me, harder wording | detect overfitting | 11/12 | 11/12 | Dec 11, once |
+| Golden | 24 | Claude, reviewed by me | tune prompts and rules | 24/24 | 24/24 | Dec 12, round 4 |
+| Holdout | 12 | Claude, reviewed by me; harder wording | detect overfitting | 11/12 | 11/12 | Dec 11, once |
 | External | 15 | ChatGPT, never saw the policies | detect author bias | 10/15 | 12/15 | Dec 12, once |
 
 Fixes were made from golden results only. Every fix had to be a general rule, not a fix for one email.
