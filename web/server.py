@@ -1,0 +1,61 @@
+"""Public demo API, deployed on Vercel.
+
+POST /api/try runs the same decide() function that the production poller uses and that the
+eval sets measured. Nothing is sent: the page shows what the agent would do.
+The page itself is public/index.html, which Vercel serves from its CDN.
+"""
+
+import os
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+from pydantic_ai.exceptions import ModelHTTPError
+
+from app import db
+from app.decide import decide
+
+# Protects the free Groq quota: the whole demo stops for the day after this many runs.
+MAX_RUNS_PER_DAY = 120
+
+app = FastAPI(title="Qalam & Leaf demo", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+class TryRequest(BaseModel):
+    subject: str = Field(default="", max_length=150)
+    message: str = Field(min_length=1, max_length=2000)
+
+
+class TryResponse(BaseModel):
+    action: str
+    section: str
+    reason: str
+    reply: str
+    proposed_action: str | None = None
+
+
+@app.post("/api/try")
+def try_agent(body: TryRequest) -> TryResponse:
+    if not db.take_demo_slot(MAX_RUNS_PER_DAY):
+        raise HTTPException(status_code=429, detail="daily_limit")
+
+    subject = body.subject.strip() or "Question"
+    thread = f"Subject: {subject}\n\nCustomer (Visitor <visitor@example.com>):\n{body.message.strip()}"
+    try:
+        decision = decide(thread)
+    except ModelHTTPError as error:
+        if error.status_code == 429:
+            raise HTTPException(status_code=503, detail="model_busy") from error
+        raise HTTPException(status_code=502, detail="model_error") from error
+    return TryResponse(**decision.model_dump())
+
+
+@app.get("/api/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+# On Vercel the CDN serves public/. Locally, serve it from here so `uvicorn web.server:app` works.
+if not os.getenv("VERCEL"):
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/", StaticFiles(directory="public", html=True), name="public")

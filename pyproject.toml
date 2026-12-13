@@ -1,0 +1,27 @@
+[project]
+name = "ai-customer-support"
+version = "0.1.0"
+description = "AI customer support agent for Qalam & Leaf (UAE bookstore), built with free models"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]",
+    "pydantic-settings",
+    "python-dotenv",
+    "psycopg[binary]",
+    "google-api-python-client",
+    "google-auth",
+    # Free models instead of Anthropic: Groq (main) + Google Gemini (fallback)
+    "pydantic-ai-slim[groq,google]",
+]
+
+[dependency-groups]
+dev = [
+    "google-auth-oauthlib",
+    "pydantic-evals",
+    "ipykernel",
+    "nest-asyncio",
+]
+
+# Vercel: app/main.py is the production health app, so point Vercel at the demo API instead.
+[tool.vercel]
+entrypoint = "web.server:app"
