@@ -6,7 +6,9 @@ from app.config import settings
 
 
 def connect() -> psycopg.Connection:
-    return psycopg.connect(settings.database_url, autocommit=True, row_factory=dict_row)
+    # Strip spaces and quotes that can sneak in when the URL is pasted into a hosting dashboard.
+    url = settings.database_url.strip().strip("\"'").strip()
+    return psycopg.connect(url, autocommit=True, row_factory=dict_row)
 
 
 def start_event(gmail_message_id: str) -> dict | None:

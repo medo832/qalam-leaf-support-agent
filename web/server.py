@@ -5,14 +5,18 @@ eval sets measured. Nothing is sent: the page shows what the agent would do.
 The page itself is public/index.html, which Vercel serves from its CDN.
 """
 
+import logging
 import os
 
+import psycopg
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from pydantic_ai.exceptions import ModelHTTPError
 
 from app import db
 from app.decide import decide
+
+logger = logging.getLogger("demo")
 
 # Protects the free Groq quota: the whole demo stops for the day after this many runs.
 MAX_RUNS_PER_DAY = 120
@@ -38,7 +42,13 @@ class TryResponse(BaseModel):
 
 @app.post("/api/try")
 def try_agent(body: TryRequest) -> TryResponse:
-    if not db.take_demo_slot(MAX_RUNS_PER_DAY):
+    try:
+        allowed = db.take_demo_slot(MAX_RUNS_PER_DAY)
+    except psycopg.Error as error:
+        # One short line in the logs; the message names the problem, not the credentials.
+        logger.error("Database error: %s: %s", type(error).__name__, str(error).strip().splitlines()[-1])
+        raise HTTPException(status_code=500, detail="database_error") from error
+    if not allowed:
         raise HTTPException(status_code=429, detail="daily_limit")
 
     subject = body.subject.strip() or "Question"
