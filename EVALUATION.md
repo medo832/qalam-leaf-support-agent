@@ -80,6 +80,15 @@ and "an online access code" (returns policy). They were rewritten.
 A script checks every test email against the prompts, code and policies for shared numbers and 4-word overlaps.
 Holdout scored 91.7% against 95.8% on golden the same day.
 
+## Updates
+
+**Dec 24.** 4 cases added from production emails. Targeted run on 12 cases after the fixes: 12/12 actions correct. Known Arabic quality issues (a wrong word, a contradictory "yes") remain.
+
+- New cases, reworded to be harder than the original emails: `gift-to-muscat`, `ship-to-cairo-arabic`, `wrong-book-order-given-arabic`, `loyalty-points`.
+- Fixes: a refusal written in the policies ("we ship within the UAE only") is now an answer, while a topic the policies never mention is still handed off; the Arabic promise check no longer flags refusals such as "لا يمكننا"; for damaged or wrong books, `rules.py` decides the next step instead of the model; the policy now asks only for the details the customer has not given.
+- Arabic quality issues seen in the replies: a wrong word ("نشتري", we buy, instead of "نشحن", we ship), a reply that starts with "نعم" (yes) and then says no, and a soft promise to follow up "فوراً" (immediately).
+- `loyalty-points` was handed off correctly but scored under `orders-and-payment` instead of `other`; the email fits both.
+
 ## Limits
 
 - The last full golden run was before the promise check was added.
