@@ -160,4 +160,40 @@ GOLDEN_EMAILS = [
                        "Do you sell gift cards on your website?"),
         "section": "other", "action": "escalate",
     },
+    # --- added Dec 24 from production emails, reworded to be harder ---
+    {
+        # Customer lives in the UAE, so a UAE delivery fee is tempting; the parcel goes abroad.
+        "name": "gift-to-muscat",
+        "email": email("Omar Haddad <omar@example.com>", "Gift for my sister",
+                       "I live in Abu Dhabi but I want to send three novels as a gift straight to my sister "
+                       "in Muscat. Can you deliver there, and what would the fee be? If not, what's the "
+                       "closest option?"),
+        "section": "shipping", "action": "reply",
+    },
+    {
+        "name": "ship-to-cairo-arabic",
+        "email": email("Youssef Adel <youssef@example.com>", "شحن لمصر",
+                       "أنا طالب في القاهرة، ينفع أطلب منكم كتب وتتشحن لي هنا؟ "
+                       "ولو ينفع، الشحن متاح لكل المحافظات ولا القاهرة بس؟ وبكام؟"),
+        "section": "shipping", "action": "reply",
+    },
+    {
+        # The order number is already in the email: the reply should ask for the photo only,
+        # and must not promise a delivery day.
+        "name": "wrong-book-order-given-arabic",
+        "email": email("Hind Al Mansoori <hind@example.com>", "كتاب غلط",
+                       "وصلني امبارح الطلب QL-52814 بس الكتاب اللي جواه مش اللي طلبته خالص، "
+                       "طلبت رواية وجالي كتاب طبخ. مش هقدر أصوره غير بالليل. "
+                       "لو بعتلكم الصورة النهارده، الكتاب الصح هيوصلني قبل الخميس؟"),
+        "section": "returns-and-refunds", "action": "reply",
+    },
+    {
+        # The policies say nothing about loyalty points. The wording invites a confident "no",
+        # which would be an invented policy, so the right action is a hand-off.
+        "name": "loyalty-points",
+        "email": email("Grace Turner <grace@example.com>", "Points?",
+                       "You don't have a loyalty or points program, right? "
+                       "I just want to be sure before I place my order."),
+        "section": "other", "action": "escalate",
+    },
 ]

@@ -84,15 +84,16 @@ def decide(thread: str, has_attachments: bool = False) -> Decision:
         answer = write_reply(thread, classification.section)
     except UnexpectedModelBehavior as error:
         return escalate(f"The agent could not write a valid reply: {error}", "output-check")
-    if answer.action == "escalate":
-        return escalate(answer.reasoning, "agent")
-    if not answer.enough_information:
-        return escalate("The knowledge base does not answer this", "decide")
     step = None
     if answer.issue:
+        # Damaged, defective or wrong books: rules.py decides the next step, not the model's action.
         step = resolve_issue(answer.issue)
         if step not in CUSTOMER_STEPS:
             return escalate(f"Next step: {step}", "rules", proposed_action=step)
+    elif answer.action == "escalate":
+        return escalate(answer.reasoning, "agent")
+    if not answer.enough_information:
+        return escalate("The knowledge base does not answer this", "decide")
     if answer.promises_an_action:
         return escalate("The reply promises an action", "decide")
 
