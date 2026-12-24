@@ -1,4 +1,6 @@
 import base64
+import html
+import re
 from email.message import EmailMessage
 
 from google.oauth2.credentials import Credentials
@@ -9,6 +11,8 @@ from app.config import settings
 SCOPES = ["https://www.googleapis.com/auth/gmail.modify"]
 PROCESSED_LABEL = "ai-processed"
 ESCALATED_LABEL = "needs-human"
+ARABIC = re.compile(r"[؀-ۿ]")
+LATIN = re.compile(r"[A-Za-z]")
 
 
 class Gmail:
@@ -67,10 +71,20 @@ class Gmail:
         reply["In-Reply-To"] = headers["message-id"]
         reply["References"] = f"{headers.get('references', '')} {headers['message-id']}".strip()
         reply.set_content(body)
+        reply.add_alternative(to_html(body), subtype="html")
         raw = base64.urlsafe_b64encode(reply.as_bytes()).decode()
         return self.users.messages().send(
             userId="me", body={"raw": raw, "threadId": message["threadId"]}
         ).execute()
+
+
+def to_html(body: str) -> str:
+    direction = "rtl" if len(ARABIC.findall(body)) > len(LATIN.findall(body)) else "ltr"
+    align = "right" if direction == "rtl" else "left"
+    paragraphs = "".join(
+        f"<p>{html.escape(paragraph).replace(chr(10), '<br>')}</p>" for paragraph in body.split("\n\n")
+    )
+    return f'<div dir="{direction}" style="direction:{direction};text-align:{align}">{paragraphs}</div>'
 
 
 def get_headers(message: dict) -> dict[str, str]:

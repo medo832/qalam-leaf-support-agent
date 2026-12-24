@@ -32,6 +32,8 @@ A request to return a book is not a refund request. The return process is in the
 so a return request alone does not need a human.
 
 The customer may write in Arabic or English. Set language to the language of their latest message.
+Set customer_name to their first name only, as it should appear after "Hi" in English
+or after "أهلاً" in Arabic. For example, "انا عبد الرحمن" gives "عبد الرحمن".
 """
 
 classifier = Agent(settings.classifier_model, output_type=Classification, instructions=INSTRUCTIONS)

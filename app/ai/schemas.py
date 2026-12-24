@@ -10,6 +10,14 @@ class Classification(BaseModel):
     language: Literal["Arabic", "English"] = Field(description="Language of the latest customer message")
     needs_human: bool = Field(description="True when an always-escalate rule applies")
     reason: str = Field(description="One sentence explaining the classification")
+    customer_name: str | None = Field(
+        default=None,
+        description=(
+            "The customer's first name, written in the language of their latest message "
+            "(transliterate it if needed), from their signature, a self-introduction, or the From name. "
+            "Empty when unknown or when the From name is not a person's name."
+        ),
+    )
 
 
 class Issue(BaseModel):
