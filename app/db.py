@@ -4,6 +4,9 @@ from psycopg.types.json import Jsonb
 
 from app.config import settings
 
+# One email takes seconds, so a run that is still open after this long has died.
+STALE_AFTER_MINUTES = 10
+
 
 def connect() -> psycopg.Connection:
     # Strip spaces and quotes that can sneak in when the URL is pasted into a hosting dashboard.
@@ -12,7 +15,11 @@ def connect() -> psycopg.Connection:
 
 
 def start_event(gmail_message_id: str) -> dict | None:
-    """Claim a message. Returns None when it is already handled or in progress."""
+    """Claim a message. Returns None when it is already handled or in progress.
+
+    A message still 'processing' long after it arrived belongs to a run that died
+    (computer shut down, process killed), so it can be claimed again.
+    """
     with connect() as conn:
         return conn.execute(
             """
@@ -20,10 +27,20 @@ def start_event(gmail_message_id: str) -> dict | None:
             on conflict (gmail_message_id) do update
               set attempts = events.attempts + 1, status = 'processing', error = null
               where events.status = 'failed'
+                or (events.status = 'processing'
+                    and events.created_at < now() - make_interval(mins => %s))
             returning id, attempts
             """,
-            (gmail_message_id,),
+            (gmail_message_id, STALE_AFTER_MINUTES),
         ).fetchone()
+
+
+def in_progress(gmail_message_id: str) -> bool:
+    with connect() as conn:
+        row = conn.execute(
+            "select status from events where gmail_message_id = %s", (gmail_message_id,)
+        ).fetchone()
+        return row is not None and row["status"] == "processing"
 
 
 def finish_event(event_id: int, status: str, result: dict) -> None:

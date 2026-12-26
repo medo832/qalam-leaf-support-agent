@@ -2,6 +2,7 @@ import base64
 import html
 import re
 from email.message import EmailMessage
+from html.parser import HTMLParser
 
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
@@ -91,17 +92,69 @@ def get_headers(message: dict) -> dict[str, str]:
     return {h["name"].lower(): h["value"] for h in message["payload"].get("headers", [])}
 
 
+class TextExtractor(HTMLParser):
+    """Keep the visible text of an HTML email, without styles and quoted earlier messages."""
+
+    HIDDEN = {"style", "script", "head", "title", "blockquote"}
+    NEW_LINE = {"br", "p", "div", "tr", "li"}
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.text = ""
+        self.hidden: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        if tag == "body":
+            self.hidden.clear()  # Some emails never close <head>.
+        elif tag in self.HIDDEN:
+            self.hidden.append(tag)
+        elif tag in self.NEW_LINE:
+            self.text += "\n"
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self.hidden:
+            # Also drops tags inside it that were never closed.
+            while self.hidden.pop() != tag:
+                pass
+
+    def handle_data(self, data: str) -> None:
+        if not self.hidden:
+            self.text += re.sub(r"\s+", " ", data)
+
+
+def html_to_text(source: str) -> str:
+    extractor = TextExtractor()
+    extractor.feed(source)
+    extractor.close()
+    lines = [line.strip() for line in extractor.text.splitlines()]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
 def get_body(message: dict) -> str:
-    def find_text(part: dict) -> str:
+    def find(part: dict, mime_type: str) -> str:
         data = part.get("body", {}).get("data")
-        if part.get("mimeType") == "text/plain" and data:
+        if part.get("mimeType") == mime_type and data:
             return base64.urlsafe_b64decode(data).decode("utf-8", errors="replace")
         for child in part.get("parts", []):
-            if text := find_text(child):
+            if text := find(child, mime_type):
                 return text
         return ""
 
-    return find_text(message["payload"]) or message.get("snippet", "")
+    # The snippet is only the first few words, so use it when nothing else can be read.
+    payload = message["payload"]
+    return find(payload, "text/plain") or html_to_text(find(payload, "text/html")) or message.get("snippet", "")
+
+
+def is_answered(thread: dict, message_id: str, own_address: str) -> bool:
+    """True when we already replied to this message, or to a later one in the same thread."""
+    messages = sorted(thread["messages"], key=lambda m: int(m["internalDate"]))
+    position = next(i for i, m in enumerate(messages) if m["id"] == message_id)
+    covering = {get_headers(m).get("message-id") for m in messages[position:]} - {None}
+    return any(
+        own_address.lower() in get_headers(m).get("from", "").lower()
+        and get_headers(m).get("in-reply-to") in covering
+        for m in messages
+    )
 
 
 def has_attachments(message: dict) -> bool:
@@ -130,4 +183,4 @@ def format_thread(thread: dict, own_address: str) -> str:
         sender = get_headers(message).get("from", "")
         role = "Qalam & Leaf support" if own_address.lower() in sender.lower() else "Customer"
         parts.append(f"{role} ({sender}):\n{strip_quoted(get_body(message))}")
-    return "\n\n".join(parts)
+    return "\n\n".join(parts)

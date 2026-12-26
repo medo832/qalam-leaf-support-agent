@@ -33,7 +33,7 @@ Gmail ──► guards ──► classifier ──► agent ──► decide() �
 | --- | --- |
 | The model proposes, code decides | Rules like the 7-day damage window live in Python, not in a prompt. |
 | Fixed hand-off message | The model misspelled names and dropped sign-offs in escalation notes, so code writes that message. |
-| Promise check in code | On unseen emails the model invented policies and still reported `promises_an_action = false`. A validator rejects replies where *we* commit to an action; after 3 tries the email goes to a human. |
+| Promise check in code | On unseen emails the model invented policies and still reported `promises_an_action = false`. A validator rejects replies where *we* commit to an action; after 3 failed retries the email goes to a human. |
 | Policies as data | 6 markdown files (20 entries) in Postgres. Changing the store's policies changes data, not code. |
 | One rule, two layers | "One specific order's status goes to a human" lives in the classifier and in the escalation rules. |
 

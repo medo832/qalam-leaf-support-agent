@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     fallback_model: str = ""
 
     # Poller
-    poll_interval_seconds: int = 50
+    poll_interval_seconds: int = 30
 
     # Dashboard
     dashboard_username: str = "admin"

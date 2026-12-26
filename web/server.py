@@ -40,6 +40,11 @@ class TryResponse(BaseModel):
     issue_step: str | None = None
 
 
+def build_thread(subject: str, message: str) -> str:
+    """Format a typed email the way format_thread formats a Gmail thread. There is no sender name."""
+    return f"Subject: {subject.strip() or 'Question'}\n\nCustomer (visitor@example.com):\n{message.strip()}"
+
+
 @app.post("/api/try")
 def try_agent(body: TryRequest) -> TryResponse:
     try:
@@ -51,10 +56,8 @@ def try_agent(body: TryRequest) -> TryResponse:
     if not allowed:
         raise HTTPException(status_code=429, detail="daily_limit")
 
-    subject = body.subject.strip() or "Question"
-    thread = f"Subject: {subject}\n\nCustomer (Visitor <visitor@example.com>):\n{body.message.strip()}"
     try:
-        decision = decide(thread)
+        decision = decide(build_thread(body.subject, body.message))
     except ModelHTTPError as error:
         if error.status_code == 429:
             raise HTTPException(status_code=503, detail="model_busy") from error

@@ -1,5 +1,6 @@
 from pydantic_ai import Agent
 
+from app.ai.run import run_agent
 from app.ai.schemas import Classification
 from app.config import settings
 
@@ -40,4 +41,4 @@ classifier = Agent(settings.classifier_model, output_type=Classification, instru
 
 
 def classify(thread: str) -> Classification:
-    return classifier.run_sync(thread).output
+    return run_agent(classifier, thread)

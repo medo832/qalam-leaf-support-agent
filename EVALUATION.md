@@ -11,7 +11,7 @@ Each case is scored twice: the policy **section** and the **action** (reply or h
 | Holdout | 12 | Claude, reviewed by me; harder wording | detect overfitting | 11/12 | 11/12 | Dec 11, once |
 | External | 15 | ChatGPT, never saw the policies | detect author bias | 10/15 | 12/15 | Dec 12, once |
 
-Fixes were made from golden results only. Every fix had to be a general rule, not a fix for one email.
+Most fixes came from golden results. The holdout run led to the fixed hand-off message and the rule against naming other stores, and the external run led to the promise check. Every fix had to be a general rule, not a fix for one email.
 
 ## Golden across rounds
 
@@ -68,8 +68,8 @@ Fixes were made from golden results only. Every fix had to be a general rule, no
 - Cases: `invoice-business-purchase`, `wrong-book-delivered`
 - What happened: the agent said invoices can be reissued in a company's name and cited it as store policy; that policy does not exist. Another reply said "we can arrange an exchange" while `promises_an_action` was false.
 - Why: the model does not reliably flag its own promises, and a written tone rule was not enough.
-- Changed: a code check rejects drafts where "we" commit to an action (English and Arabic). After 3 rejected drafts the email is handed off.
-- Result: both cases passed on re-run; the invoice email was handed off after 3 rejected drafts.
+- Changed: a code check rejects drafts where "we" commit to an action (English and Arabic). After 3 failed retries the email is handed off.
+- Result: both cases passed on re-run; the invoice email was handed off after 3 failed retries.
 
 ## Overfitting
 
@@ -82,9 +82,9 @@ Holdout scored 91.7% against 95.8% on golden the same day.
 
 ## Updates
 
-**Dec 24.** 4 cases added from production emails. Targeted run on 12 cases after the fixes: 12/12 actions correct. Known Arabic quality issues (a wrong word, a contradictory "yes") remain.
+**Dec 24.** 4 cases added: 3 based on two test emails sent to the live inbox, and 1 written to test the opposite case. Targeted run on 12 cases after the fixes: 12/12 actions correct. Known Arabic quality issues (a wrong word, a contradictory "yes") remain.
 
-- New cases, reworded to be harder than the original emails: `gift-to-muscat`, `ship-to-cairo-arabic`, `wrong-book-order-given-arabic`, `loyalty-points`.
+- `gift-to-muscat`, `ship-to-cairo-arabic` and `wrong-book-order-given-arabic` are harder versions of the test emails. `loyalty-points` asks about something the policies never mention.
 - Fixes: a refusal written in the policies ("we ship within the UAE only") is now an answer, while a topic the policies never mention is still handed off; the Arabic promise check no longer flags refusals such as "لا يمكننا"; for damaged or wrong books, `rules.py` decides the next step instead of the model; the policy now asks only for the details the customer has not given.
 - Arabic quality issues seen in the replies: a wrong word ("نشتري", we buy, instead of "نشحن", we ship), a reply that starts with "نعم" (yes) and then says no, and a soft promise to follow up "فوراً" (immediately).
 - `loyalty-points` was handed off correctly but scored under `orders-and-payment` instead of `other`; the email fits both.

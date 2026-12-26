@@ -160,7 +160,7 @@ GOLDEN_EMAILS = [
                        "Do you sell gift cards on your website?"),
         "section": "other", "action": "escalate",
     },
-    # --- added Dec 24 from production emails, reworded to be harder ---
+    # --- added Dec 24: harder versions of two test emails sent to the live inbox, plus loyalty-points as the opposite case ---
     {
         # Customer lives in the UAE, so a UAE delivery fee is tempting; the parcel goes abroad.
         "name": "gift-to-muscat",
